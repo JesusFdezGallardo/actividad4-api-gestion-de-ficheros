@@ -1,4 +1,4 @@
-# Especificación — API de ficheros
+# Actividad 4 — API de gestión de ficheros
 
 API REST en **Node 22 + Express** para que cada usuario gestione sus propios ficheros.
 Este documento define el alcance y los criterios de aceptación. No contiene código.

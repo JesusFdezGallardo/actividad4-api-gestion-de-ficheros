@@ -1,5 +1,5 @@
 {
-  "name": "api-ficheros",
+  "name": "actividad4-api-gestion-de-ficheros",
   "version": "1.0.0",
   "description": "API REST para gestionar ficheros por usuario (ver SPEC.md)",
   "main": "src/server.js",
