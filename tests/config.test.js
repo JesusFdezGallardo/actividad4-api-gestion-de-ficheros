@@ -38,18 +38,21 @@ describe('loadConfig', () => {
   });
 
   test('lee y convierte todas las variables', () => {
+    // Ruta absoluta en el sistema actual ("/var/datos" no lo es en Windows, donde
+    // path.resolve le añade la unidad): debe conservarse tal cual.
+    const absoluteDir = path.join(os.tmpdir(), 'datos');
     const config = loadConfig({
       ...VALID,
       PORT: '8080',
       JWT_EXPIRES_IN: '15m',
-      UPLOAD_DIR: '/var/datos',
+      UPLOAD_DIR: absoluteDir,
       MAX_FILE_SIZE_BYTES: '5242880',
       TRUST_PROXY: '1',
     });
 
     expect(config.port).toBe(8080);
     expect(config.jwt.expiresInSeconds).toBe(900);
-    expect(config.uploadDir).toBe('/var/datos');
+    expect(config.uploadDir).toBe(absoluteDir);
     expect(config.maxFileSizeBytes).toBe(5242880);
     expect(config.trustProxy).toBe(1);
   });
