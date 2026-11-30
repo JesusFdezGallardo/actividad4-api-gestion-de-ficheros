@@ -1,5 +1,6 @@
 'use strict';
 
+const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
 const fileService = require('../services/fileService');
 const { filesUploadedTotal } = require('../metrics');
@@ -39,9 +40,16 @@ async function download(req, res) {
   await pipeline(handle.createReadStream(), res);
 }
 
+// Muestra el fichero en el navegador (inline), con el tipo según la extensión del nombre.
+async function preview(req, res) {
+  const file = await fileService.findById(req.params.id);
+  res.type(path.extname(file.name) || 'application/octet-stream');
+  res.sendFile(file.path);
+}
+
 async function remove(req, res) {
   await fileService.remove(req.user.id, req.params.id);
   res.status(204).end();
 }
 
-module.exports = { upload, list, download, remove };
+module.exports = { upload, list, preview, download, remove };

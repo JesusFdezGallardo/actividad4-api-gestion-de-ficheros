@@ -98,6 +98,18 @@ async function findOwned(userId, fileId) {
   return rows[0];
 }
 
+// Busca un fichero por su id para la previsualización.
+async function findById(fileId) {
+  const { rows } = await pool.query(
+    `SELECT id, original_name, mime_type, size_bytes, created_at
+       FROM files
+      WHERE id = $1`,
+    [fileId],
+  );
+  if (rows.length === 0) throw notFound();
+  return { ...toDto(rows[0]), path: diskPath(rows[0].id) };
+}
+
 // Devuelve los metadatos y un handle abierto; quien lo recibe debe cerrarlo (lo hace el stream).
 async function openForDownload(userId, fileId) {
   const row = await findOwned(userId, fileId);
@@ -121,4 +133,4 @@ async function remove(userId, fileId) {
   }
 }
 
-module.exports = { upload, list, openForDownload, remove };
+module.exports = { upload, list, findById, openForDownload, remove };

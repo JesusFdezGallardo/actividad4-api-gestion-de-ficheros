@@ -12,6 +12,7 @@ router.use(requireAuth);
 
 router.post('/', uploadFile, fileController.upload);
 router.get('/', fileController.list);
+router.get('/:id/preview', fileController.preview);
 router.get('/:id', fileController.download);
 router.delete('/:id', fileController.remove);
 
