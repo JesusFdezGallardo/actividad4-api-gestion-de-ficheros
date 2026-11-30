@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const request = require('supertest');
 const { beforeSend, sentryOptions } = require('../src/instrument');
 const { config } = require('../src/config');
+const pkg = require('../package.json');
 const { pool: sharedPool, resetDb } = require('./helpers/db');
 
 // Formato real de DSN (la clave no admite guiones); el host no existe y nada sale a la red.
@@ -89,7 +90,8 @@ describe('Inicialización (instrument.js)', () => {
       includeLocalVariables: false,
       beforeSend: expect.any(Function),
     });
-    expect(config.release).toMatch(/^api-ficheros@\d+\.\d+\.\d+/);
+    // El nombre sale de package.json: si se renombra el proyecto, el test sigue valiendo.
+    expect(config.release).toBe(`${pkg.name}@${pkg.version}`);
   });
 });
 

@@ -1,0 +1,6 @@
+# Falsos positivos de gitleaks: ejemplos de curl con marcadores (TOKEN_STAGING, TOKEN_PROD...)
+# en las guías del curso, no tokens reales. Se ignoran por huella, no por fichero:
+# un secreto real que se añada a las guías seguirá bloqueando el PR.
+997cbd09df93f18ba0c567dac7a3776eebd77e90:docs/guias/guia-alumno-sesion4.md:curl-auth-header:307
+997cbd09df93f18ba0c567dac7a3776eebd77e90:docs/guias/guia-alumno-sesion5.md:curl-auth-header:432
+997cbd09df93f18ba0c567dac7a3776eebd77e90:docs/guias/guia-alumno-sesion5.md:curl-auth-header:526
