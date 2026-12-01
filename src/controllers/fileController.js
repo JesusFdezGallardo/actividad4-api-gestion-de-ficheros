@@ -1,6 +1,5 @@
 'use strict';
 
-const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
 const fileService = require('../services/fileService');
 const { filesUploadedTotal } = require('../metrics');
@@ -40,10 +39,13 @@ async function download(req, res) {
   await pipeline(handle.createReadStream(), res);
 }
 
-// Muestra el fichero en el navegador (inline), con el tipo según la extensión del nombre.
+// Muestra el fichero en el navegador (inline), igual que download pero sin forzar la descarga.
+// Mismo aislamiento que el resto de /files: solo ficheros propios, con el mimeType detectado
+// en la subida (nunca el de la extensión del nombre) y nosniff para que el navegador no lo reinterprete.
 async function preview(req, res) {
-  const file = await fileService.findById(req.params.id);
-  res.type(path.extname(file.name) || 'application/octet-stream');
+  const file = await fileService.findOwnedWithPath(req.user.id, req.params.id);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.type(file.mimeType);
   res.sendFile(file.path);
 }
 

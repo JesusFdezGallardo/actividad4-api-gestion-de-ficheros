@@ -320,4 +320,11 @@ describe('aislamiento entre usuarios (Ana sube F; Beto intenta acceder)', () => 
     expect(foreign.status).toBe(missing.status);
     expect(foreign.body).toEqual(missing.body);
   });
+
+  test('Beto no puede previsualizar F: 404 (nunca 403) y sin sus bytes', async () => {
+    const res = await request(app).get(`/files/${fileF.id}/preview`).set(auth(beto.token));
+
+    expectError(res, 404, 'NOT_FOUND');
+    expect(res.text).not.toContain('Hola, mundo');
+  });
 });
