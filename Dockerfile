@@ -29,9 +29,13 @@ COPY --chown=node:node package.json ./
 COPY --chown=node:node src ./src
 
 # Carpeta de subidas. Monta aquí un volumen para que los ficheros sobrevivan al contenedor.
-RUN mkdir -p /data/uploads && chown node:node /data/uploads
+# su-exec: para pasar de root a node al arrancar (ver CMD).
+RUN apk add --no-cache su-exec \
+  && mkdir -p /data/uploads && chown node:node /data/uploads
 
-USER node
+# Sin "USER node": algunas plataformas (Railway) montan el volumen como root al arrancar,
+# por encima de la carpeta de la imagen, y node no podría escribir en él. El contenedor
+# arranca como root solo para dar la carpeta a node; la API nunca corre como root.
 
 EXPOSE 3000
 
@@ -45,4 +49,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 # Si las migraciones fallan, el contenedor no arranca. Son seguras con varias instancias:
 # migrate.js toma un bloqueo en PostgreSQL (pg_advisory_lock).
 # "exec" sustituye el shell por node (no npm start), que queda como PID 1 y recibe SIGTERM.
-CMD ["sh", "-c", "node src/db/migrate.js && exec node src/server.js"]
+# Como root, solo el chown de la carpeta de subidas; las migraciones y la API, como node.
+CMD ["sh", "-c", "chown node:node \"$UPLOAD_DIR\" && exec su-exec node sh -c 'node src/db/migrate.js && exec node src/server.js'"]

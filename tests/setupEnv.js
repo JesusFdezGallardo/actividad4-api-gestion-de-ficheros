@@ -24,6 +24,9 @@ process.env.LOG_LEVEL = 'silent';
 
 // Los tests nunca envían nada a Sentry, aunque .env defina SENTRY_DSN.
 process.env.SENTRY_DSN = '';
+// Valores por defecto de Sentry, aunque .env defina otros (los tests de instrument.js los esperan).
+process.env.SENTRY_ENVIRONMENT = '';
+process.env.SENTRY_TRACES_SAMPLE_RATE = '';
 
 // Token de /metrics aleatorio en cada ejecución (los tests lo leen de process.env).
 process.env.METRICS_TOKEN = crypto.randomBytes(24).toString('base64url');

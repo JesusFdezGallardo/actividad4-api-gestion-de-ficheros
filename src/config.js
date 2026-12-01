@@ -108,6 +108,17 @@ const envSchema = z.object({
   METRICS_TOKEN: optional(
     z.string().min(16, { error: 'debe tener al menos 16 caracteres' }).optional(),
   ),
+  // Origen al que se permite llamar a la API desde el navegador (un frontend de demo).
+  // Opcional: sin ella, CORS no se activa y un navegador en otro origen no puede llamar a la API.
+  // Solo esquema + host (sin ruta ni barra final): "https://mi-frontend.example.com".
+  CORS_ORIGIN: optional(
+    z
+      .string()
+      .regex(/^https?:\/\/[^/]+$/, {
+        error: 'debe ser un origen http(s) sin ruta: https://host[:puerto]',
+      })
+      .optional(),
+  ),
 });
 
 // Función pura: valida un objeto de entorno y devuelve la configuración tipada.
@@ -135,6 +146,7 @@ function loadConfig(env) {
     }),
     release: RELEASE,
     metricsToken: e.METRICS_TOKEN,
+    corsOrigin: e.CORS_ORIGIN,
   });
 }
 

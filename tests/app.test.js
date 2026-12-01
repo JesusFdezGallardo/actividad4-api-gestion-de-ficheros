@@ -48,4 +48,56 @@ describe('Comportamiento transversal de la app', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
+
+  test('sin CORS_ORIGIN no se envían cabeceras CORS (solo peticiones del mismo origen)', async () => {
+    const res = await request(app).get('/health').set('Origin', 'https://otro-origen.example.com');
+
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('sin CORS_ORIGIN, Cross-Origin-Resource-Policy es same-origin (valor seguro por defecto)', async () => {
+    const res = await request(app).get('/health');
+
+    expect(res.headers['cross-origin-resource-policy']).toBe('same-origin');
+  });
+});
+
+// Monta la misma configuración de CORS que app.js (origin + exposedHeaders), pero en una app
+// mínima sin BD, métricas ni Sentry: evita abrir un segundo pool de conexiones y una segunda app
+// completa solo para probar la cabecera, y así no interfiere con los contadores de otros tests.
+function appWithCors(origin) {
+  const express = require('express');
+  const cors = require('cors');
+  const corsApp = express();
+  corsApp.use(cors({ origin: (o, cb) => cb(null, o === origin), exposedHeaders: ['X-Request-Id'] }));
+  corsApp.get('/health', (req, res) => res.json({ status: 'ok' }));
+  corsApp.post('/files', (req, res) => res.status(201).end());
+  return corsApp;
+}
+
+describe('CORS con CORS_ORIGIN configurado', () => {
+  const ORIGIN = 'https://mi-frontend.example.com';
+  const corsApp = appWithCors(ORIGIN);
+
+  test('responde Access-Control-Allow-Origin solo para el origen configurado', async () => {
+    const permitido = await request(corsApp).get('/health').set('Origin', ORIGIN);
+    expect(permitido.headers['access-control-allow-origin']).toBe(ORIGIN);
+
+    const otro = await request(corsApp).get('/health').set('Origin', 'https://otro.example.com');
+    expect(otro.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('expone X-Request-Id al frontend y responde la petición preflight', async () => {
+    const res = await request(corsApp).get('/health').set('Origin', ORIGIN);
+    expect(res.headers['access-control-expose-headers']).toContain('X-Request-Id');
+
+    const preflight = await request(corsApp)
+      .options('/files')
+      .set('Origin', ORIGIN)
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'authorization');
+
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe(ORIGIN);
+  });
 });
