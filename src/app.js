@@ -3,6 +3,7 @@
 const Sentry = require('@sentry/node');
 const express = require('express');
 const helmet = require('helmet');
+const cors = require('cors');
 const routes = require('./routes');
 const requestLogger = require('./middleware/requestLogger');
 const { metricsMiddleware } = require('./metrics');
@@ -29,6 +30,21 @@ app.use((req, res, next) => {
 app.use(metricsMiddleware);
 
 app.use(helmet());
+
+// Solo para un frontend de demo servido en otro origen; sin CORS_ORIGIN no se activa y la API
+// solo responde a peticiones del mismo origen (comportamiento por defecto del navegador).
+// Un único origen explícito, nunca "*": no usamos cookies, así que no hace falta credentials.
+if (config.corsOrigin) {
+  app.use(
+    cors({
+      // Función en vez de la cadena directa: así solo se refleja el origen exacto configurado
+      // (nunca el que mande el cliente) y no se añade ninguna cabecera para los demás.
+      origin: (origin, callback) => callback(null, origin === config.corsOrigin),
+      exposedHeaders: ['X-Request-Id'],
+    }),
+  );
+}
+
 app.use(express.json({ limit: '100kb' }));
 
 app.use(routes);

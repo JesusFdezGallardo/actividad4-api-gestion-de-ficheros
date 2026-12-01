@@ -38,6 +38,7 @@ describe('loadConfig', () => {
       sentry: { dsn: undefined, environment: 'development', tracesSampleRate: 0 },
       release: `${pkg.name}@${pkg.version}`,
       metricsToken: undefined,
+      corsOrigin: undefined,
     });
     expect(Object.isFrozen(config)).toBe(true);
   });
@@ -111,6 +112,10 @@ describe('loadConfig', () => {
     ['SENTRY_TRACES_SAMPLE_RATE', '-0.1'],
     ['SENTRY_TRACES_SAMPLE_RATE', 'todas'],
     ['METRICS_TOKEN', 'corto-15-chars!'],
+    ['CORS_ORIGIN', 'no-es-una-url'],
+    ['CORS_ORIGIN', 'ftp://mi-frontend.example.com'],
+    ['CORS_ORIGIN', 'https://mi-frontend.example.com/'],
+    ['CORS_ORIGIN', 'https://mi-frontend.example.com/ruta'],
   ])('%s=%s no es válido', (key, value) => {
     const issues = issuesOf({ ...VALID, [key]: value });
 
@@ -134,6 +139,11 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...VALID, NODE_ENV: 'production' }).logLevel).toBe('info');
     expect(loadConfig({ ...VALID, NODE_ENV: 'production', LOG_LEVEL: 'warn' }).logLevel).toBe('warn');
     expect(loadConfig({ ...VALID, NODE_ENV: 'test', LOG_LEVEL: 'debug' }).logLevel).toBe('debug');
+  });
+
+  test('CORS_ORIGIN: solo esquema + host, sin ruta ni barra final', () => {
+    const origin = 'https://mi-frontend.example.com';
+    expect(loadConfig({ ...VALID, CORS_ORIGIN: origin }).corsOrigin).toBe(origin);
   });
 
   test('el mensaje de error nunca incluye el valor de la variable', () => {
