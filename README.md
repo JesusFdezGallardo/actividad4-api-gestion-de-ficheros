@@ -3,7 +3,7 @@
 API REST en Node.js/Express + PostgreSQL para que cada usuario suba, liste,
 descargue y borre **sus propios** ficheros. La especificación completa
 (contratos, códigos de error y criterios de aceptación) está en
-[`SPEC.md`](SPEC.md). Las guías de cada sesión están en [`docs/guias/`](docs/guias/).
+[`SPEC.md`](SPEC.md).
 
 ## Entornos
 
