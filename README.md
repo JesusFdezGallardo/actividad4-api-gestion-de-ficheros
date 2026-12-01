@@ -26,3 +26,13 @@ hace falta ningún `CORS_ORIGIN` adicional por entorno.
 2. En **URL base de la API**, pon la URL de tu API (local, staging o producción).
 3. En esa API, configura `CORS_ORIGIN` con el origen exacto de esta página
    (esquema + host, sin ruta ni barra final): `https://jesusfdezgallardo.github.io`.
+
+## Probar la API y resolver problemas
+
+El manual de pruebas (usuario de staging, registro en producción, pasos con
+el frontend y con `curl`) y qué revisar si aparece *"No se ha podido conectar
+con la API"* están en el
+[README de la API](https://github.com/JesusFdezGallardo/actividad4-api-gestion-de-ficheros/blob/develop/README.md).
+
+Resumen rápido: el soporte de CORS está en la API desde la versión **v1.1.0**,
+y en staging y en producción `CORS_ORIGIN=https://jesusfdezgallardo.github.io`.
