@@ -59,14 +59,22 @@ new client.Gauge({
 });
 
 // Mide cada petición al terminar la respuesta, cuando ya se conocen la ruta y el código.
+// Se escucha "finish" y también "close": si la conexión se cierra antes de que termine la
+// última escritura (p. ej. el cliente ya recibió todo y cierra), Node solo emite "close".
+// Con solo "finish" esa petición no se contaría nunca. Se registra una sola vez.
 function metricsMiddleware(req, res, next) {
   const stopTimer = httpRequestDuration.startTimer();
-  res.on('finish', () => {
+  let recorded = false;
+  const record = () => {
+    if (recorded) return;
+    recorded = true;
     const labels = { method: req.method, route: routePath(req), status_code: String(res.statusCode) };
     stopTimer(labels);
     httpRequestsTotal.inc(labels);
     if (res.statusCode >= 500) httpErrorsTotal.inc(labels);
-  });
+  };
+  res.once('finish', record);
+  res.once('close', record);
   next();
 }
 
