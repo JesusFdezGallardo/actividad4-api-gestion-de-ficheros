@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor de ficheros — demo</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273349;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --ok: #22c55e;
+    --err: #f87171;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+  h1 { font-size: 1.3rem; margin: 0; }
+  h1 small { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 0.95rem; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=email], input[type=password], input[type=url] {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 0.9rem;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 200px; }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button:hover { background: var(--accent-hover); }
+  button.secondary { background: var(--panel-2); border: 1px solid var(--border); }
+  button.secondary:hover { background: #334155; }
+  button.danger { background: #7f1d1d; }
+  button.danger:hover { background: #991b1b; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 14px; }
+  .tabs button { background: transparent; color: var(--muted); border-radius: 8px 8px 0 0; }
+  .tabs button.active { background: var(--panel-2); color: var(--text); }
+  .msg { font-size: 0.85rem; padding: 8px 10px; border-radius: 8px; margin-top: 10px; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: rgba(34,197,94,.12); color: var(--ok); border: 1px solid rgba(34,197,94,.3); }
+  .msg.err { background: rgba(248,113,113,.12); color: var(--err); border: 1px solid rgba(248,113,113,.3); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; }
+  td.actions-cell { display: flex; gap: 6px; white-space: nowrap; }
+  td.actions-cell button { padding: 5px 10px; font-size: 0.8rem; }
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+  }
+  .dropzone.drag { border-color: var(--accent); color: var(--text); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); font-size: 0.7rem; color: var(--muted); }
+  .hidden { display: none !important; }
+  .userbar { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--muted); }
+  .userbar strong { color: var(--text); }
+  footer { color: var(--muted); font-size: 0.75rem; margin-top: 24px; text-align: center; }
+  code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; font-size: 0.8em; }
+  .empty { color: var(--muted); font-size: 0.85rem; padding: 10px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📁 Gestor de ficheros
+      <small>Frontend de demo — habla directamente con tu API</small>
+    </h1>
+    <div id="userbar" class="userbar hidden">
+      Sesión: <strong id="userEmail"></strong>
+      <button class="secondary" id="btnLogout">Salir</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>Conexión</h2>
+    <label for="apiBase">URL base de la API (staging, producción o local)</label>
+    <input type="url" id="apiBase" placeholder="https://tu-api.up.railway.app">
+    <div class="actions">
+      <button class="secondary" id="btnCheckHealth">Comprobar /health</button>
+      <span id="healthMsg" class="pill hidden"></span>
+    </div>
+  </div>
+
+  <div class="card" id="authCard">
+    <div class="tabs">
+      <button id="tabLogin" class="active">Entrar</button>
+      <button id="tabRegister" class="secondary">Crear cuenta</button>
+    </div>
+    <form id="authForm">
+      <div class="row">
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" required autocomplete="username">
+        </div>
+        <div>
+          <label for="password">Contraseña</label>
+          <input type="password" id="password" required autocomplete="current-password">
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" id="authSubmit">Entrar</button>
+      </div>
+    </form>
+    <div id="authMsg" class="msg"></div>
+  </div>
+
+  <div class="card hidden" id="filesCard">
+    <h2>Subir fichero</h2>
+    <div class="dropzone" id="dropzone">
+      Arrastra un fichero aquí o haz clic para elegirlo
+      <input type="file" id="fileInput" class="hidden">
+    </div>
+    <div id="uploadMsg" class="msg"></div>
+
+    <h2 style="margin-top:20px">Mis ficheros</h2>
+    <div id="filesEmpty" class="empty hidden">Todavía no has subido ningún fichero.</div>
+    <table id="filesTable" class="hidden">
+      <thead>
+        <tr><th>Nombre</th><th>Tipo</th><th>Tamaño</th><th>Subido</th><th></th></tr>
+      </thead>
+      <tbody id="filesBody"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    Última petición: <code id="reqId">—</code> · Este frontend no forma parte de la API (que es solo JSON/binaria); solo la consume.
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    apiBase: localStorage.getItem('demo.apiBase') || '',
+    token: sessionStorage.getItem('demo.token') || '',
+    email: sessionStorage.getItem('demo.email') || '',
+  };
+
+  $('apiBase').value = state.apiBase;
+
+  function trimBase(url) {
+    return url.trim().replace(/\/+$/, '');
+  }
+
+  function showMsg(el, text, ok) {
+    el.textContent = text;
+    el.className = 'msg show ' + (ok ? 'ok' : 'err');
+  }
+  function hideMsg(el) {
+    el.className = 'msg';
+  }
+
+  // Llama a la API; lanza un Error con .code y .message si la respuesta es un error
+  // con el formato { error: { code, message } } de SPEC.md.
+  async function api(path, opts = {}) {
+    const base = trimBase(state.apiBase);
+    if (!base) throw Object.assign(new Error('Configura primero la URL de la API'), { code: 'NO_API_BASE' });
+
+    const headers = opts.headers || {};
+    if (state.token) headers.Authorization = `Bearer ${state.token}`;
+
+    const res = await fetch(base + path, { ...opts, headers });
+    const reqId = res.headers.get('X-Request-Id');
+    if (reqId) $('reqId').textContent = reqId;
+
+    if (res.status === 204) return null;
+
+    const isJson = (res.headers.get('Content-Type') || '').includes('application/json');
+    const body = isJson ? await res.json().catch(() => null) : null;
+
+    if (!res.ok) {
+      const code = body && body.error ? body.error.code : `HTTP_${res.status}`;
+      const message = body && body.error ? body.error.message : `Error ${res.status}`;
+      throw Object.assign(new Error(message), { code });
+    }
+    return isJson ? body : res;
+  }
+
+  function friendlyError(err) {
+    if (err.code === 'NO_API_BASE') return err.message;
+    if (err.message && err.message.includes('fetch')) {
+      return 'No se ha podido conectar con la API: revisa la URL, que esté desplegada y que CORS_ORIGIN incluya este origen (' + location.origin + ').';
+    }
+    return `${err.message} (${err.code})`;
+  }
+
+  function humanSize(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    const units = ['KB', 'MB', 'GB'];
+    let v = bytes / 1024, i = 0;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return `${v.toFixed(1)} ${units[i]}`;
+  }
+
+  // --- Conexión -------------------------------------------------------------
+  $('apiBase').addEventListener('change', () => {
+    state.apiBase = $('apiBase').value;
+    localStorage.setItem('demo.apiBase', state.apiBase);
+  });
+
+  $('btnCheckHealth').addEventListener('click', async () => {
+    const el = $('healthMsg');
+    el.className = 'pill';
+    el.textContent = '...';
+    try {
+      await api('/health');
+      el.textContent = '✅ servicio activo';
+      el.style.color = 'var(--ok)';
+    } catch (err) {
+      el.textContent = '❌ ' + friendlyError(err);
+      el.style.color = 'var(--err)';
+    }
+  });
+
+  // --- Login / registro -------------------------------------------------------------
+  let mode = 'login';
+  function setMode(next) {
+    mode = next;
+    $('tabLogin').className = mode === 'login' ? 'active' : 'secondary';
+    $('tabRegister').className = mode === 'register' ? 'active' : 'secondary';
+    $('authSubmit').textContent = mode === 'login' ? 'Entrar' : 'Crear cuenta';
+    hideMsg($('authMsg'));
+  }
+  $('tabLogin').addEventListener('click', () => setMode('login'));
+  $('tabRegister').addEventListener('click', () => setMode('register'));
+
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('email').value.trim();
+    const password = $('password').value;
+    const msgEl = $('authMsg');
+    hideMsg(msgEl);
+    try {
+      if (mode === 'register') {
+        await api('/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        showMsg(msgEl, 'Cuenta creada. Ahora inicia sesión.', true);
+        setMode('login');
+        return;
+      }
+      const { token } = await api('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      state.token = token;
+      state.email = email;
+      sessionStorage.setItem('demo.token', token);
+      sessionStorage.setItem('demo.email', email);
+      enterSession();
+    } catch (err) {
+      showMsg(msgEl, friendlyError(err), false);
+    }
+  });
+
+  $('btnLogout').addEventListener('click', () => {
+    state.token = '';
+    state.email = '';
+    sessionStorage.removeItem('demo.token');
+    sessionStorage.removeItem('demo.email');
+    leaveSession();
+  });
+
+  function enterSession() {
+    $('authCard').classList.add('hidden');
+    $('filesCard').classList.remove('hidden');
+    $('userbar').classList.remove('hidden');
+    $('userEmail').textContent = state.email;
+    $('authForm').reset();
+    loadFiles();
+  }
+  function leaveSession() {
+    $('authCard').classList.remove('hidden');
+    $('filesCard').classList.add('hidden');
+    $('userbar').classList.add('hidden');
+  }
+
+  // --- Ficheros -------------------------------------------------------------
+  const dropzone = $('dropzone');
+  const fileInput = $('fileInput');
+  dropzone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) uploadFile(fileInput.files[0]);
+  });
+  ['dragover', 'dragenter'].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+  dropzone.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files[0];
+    if (file) uploadFile(file);
+  });
+
+  async function uploadFile(file) {
+    const msgEl = $('uploadMsg');
+    hideMsg(msgEl);
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      await api('/files', { method: 'POST', body: form });
+      showMsg(msgEl, `«${file.name}» subido.`, true);
+      fileInput.value = '';
+      loadFiles();
+    } catch (err) {
+      showMsg(msgEl, friendlyError(err), false);
+    }
+  }
+
+  async function loadFiles() {
+    try {
+      const { files } = await api('/files');
+      renderFiles(files);
+    } catch (err) {
+      showMsg($('uploadMsg'), friendlyError(err), false);
+    }
+  }
+
+  function renderFiles(files) {
+    const body = $('filesBody');
+    body.innerHTML = '';
+    $('filesTable').classList.toggle('hidden', files.length === 0);
+    $('filesEmpty').classList.toggle('hidden', files.length !== 0);
+
+    for (const f of files) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml(f.name)}</td>
+        <td><span class="pill">${escapeHtml(f.mimeType)}</span></td>
+        <td>${humanSize(f.size)}</td>
+        <td>${new Date(f.createdAt).toLocaleString()}</td>
+        <td class="actions-cell"></td>
+      `;
+      const cell = tr.querySelector('.actions-cell');
+
+      const dl = document.createElement('button');
+      dl.className = 'secondary';
+      dl.textContent = 'Descargar';
+      dl.addEventListener('click', () => downloadFile(f.id, f.name));
+      cell.appendChild(dl);
+
+      const del = document.createElement('button');
+      del.className = 'danger';
+      del.textContent = 'Borrar';
+      del.addEventListener('click', () => deleteFile(f.id));
+      cell.appendChild(del);
+
+      body.appendChild(tr);
+    }
+  }
+
+  async function downloadFile(id, name) {
+    try {
+      const res = await api(`/files/${id}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showMsg($('uploadMsg'), friendlyError(err), false);
+    }
+  }
+
+  async function deleteFile(id) {
+    try {
+      await api(`/files/${id}`, { method: 'DELETE' });
+      loadFiles();
+    } catch (err) {
+      showMsg($('uploadMsg'), friendlyError(err), false);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+
+  // Sesión ya iniciada (recarga de página)
+  if (state.token) enterSession();
+})();
+</script>
+</body>
+</html>
