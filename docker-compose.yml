@@ -14,7 +14,6 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env (mínimo 32 caracteres)}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
       MAX_FILE_SIZE_BYTES: ${MAX_FILE_SIZE_BYTES:-10485760}
-      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-5}
       # PORT=3000, UPLOAD_DIR=/data/uploads y NODE_ENV=production vienen del Dockerfile.
     volumes:
       - uploads:/data/uploads

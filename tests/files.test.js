@@ -91,6 +91,13 @@ describe('POST /files', () => {
     expect(res.body.name).toBe('año contable ñ.txt');
   });
 
+  test('recorta el nombre a 255 caracteres', async () => {
+    const res = await upload(ana.token, fixtures.text, `${'a'.repeat(300)}.txt`);
+
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe('a'.repeat(255));
+  });
+
   test('A-05: sin token responde 401 y no guarda nada', async () => {
     expectError(await upload(null, fixtures.png, 'foto.png'), 401, 'UNAUTHORIZED');
     expect(await diskFiles()).toEqual([]);
@@ -134,6 +141,30 @@ describe('POST /files', () => {
       const res = await request(app).post('/files').set(auth(ana.token)).send({ file: 'hola' });
 
       expectError(res, 400, 'FILE_REQUIRED');
+    });
+
+    test('más de un fichero responde 400 FILE_REQUIRED y no guarda nada', async () => {
+      const res = await request(app)
+        .post('/files')
+        .set(auth(ana.token))
+        .attach('file', fixtures.png, 'a.png')
+        .attach('file', fixtures.png, 'b.png');
+
+      expectError(res, 400, 'FILE_REQUIRED');
+      expect(await listIds(ana.token)).toEqual([]);
+      expect(await diskFiles()).toEqual([]);
+    });
+
+    test('un multipart mal formado responde 400 VALIDATION_ERROR', async () => {
+      // Sin el delimitador de cierre: el cuerpo termina a mitad del fichero.
+      const res = await request(app)
+        .post('/files')
+        .set(auth(ana.token))
+        .set('Content-Type', 'multipart/form-data; boundary=XYZ')
+        .send('--XYZ\r\nContent-Disposition: form-data; name="file"; filename="a.txt"\r\n\r\nhola');
+
+      expectError(res, 400, 'VALIDATION_ERROR');
+      expect(await listIds(ana.token)).toEqual([]);
     });
 
     test('S-04: un fichero de 0 bytes responde 400 FILE_REQUIRED', async () => {
@@ -234,6 +265,15 @@ describe('GET /files/:id', () => {
     expect(res.headers['content-disposition']).toBe(
       'attachment; filename="a_o _fiscal_.txt"; filename*=UTF-8\'\'a%C3%B1o%20%22fiscal%22.txt',
     );
+  });
+
+  test('un fichero de texto se descarga con Content-Type text/plain; charset=utf-8', async () => {
+    const { body: file } = await upload(ana.token, fixtures.text, 'notas.txt');
+
+    const res = await download(ana.token, file.id);
+
+    expect(res.headers['content-type']).toBe('text/plain; charset=utf-8');
+    expect(Buffer.compare(res.body, fixtures.text)).toBe(0);
   });
 
   test('el Content-Type es el detectado, no el que declaró el cliente', async () => {
