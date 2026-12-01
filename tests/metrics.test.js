@@ -155,3 +155,43 @@ describe('Contenido de las métricas', () => {
     expect(text).not.toContain(user.token);
   });
 });
+
+describe('metricsMiddleware: cuándo se registra la petición', () => {
+  const { EventEmitter } = require('node:events');
+  const { register, metricsMiddleware } = require('../src/metrics');
+
+  // Petición falsa sin ruta encajada: se registra como route="unmatched". Método propio para no
+  // mezclarse con las peticiones reales de otros tests.
+  const METHOD = 'PROPFIND';
+  const count = async () => {
+    const metric = await register.getSingleMetric('http_requests_total').get();
+    return metric.values
+      .filter((v) => v.labels.method === METHOD)
+      .reduce((total, v) => total + v.value, 0);
+  };
+
+  function fakeRequest() {
+    const res = new EventEmitter();
+    res.statusCode = 200;
+    metricsMiddleware({ method: METHOD }, res, () => {});
+    return res;
+  }
+
+  test('una respuesta que se cierra sin emitir "finish" (conexión cerrada antes) también se cuenta', async () => {
+    const before = await count();
+
+    fakeRequest().emit('close');
+
+    expect(await count()).toBe(before + 1);
+  });
+
+  test('una respuesta que emite "finish" y después "close" se cuenta una sola vez', async () => {
+    const before = await count();
+
+    const res = fakeRequest();
+    res.emit('finish');
+    res.emit('close');
+
+    expect(await count()).toBe(before + 1);
+  });
+});

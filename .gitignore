@@ -1,6 +1,7 @@
 node_modules/
 uploads/
 coverage/
+.idea/
 
 # Variables de entorno: se ignora .env pero se versiona .env.example
 .env

@@ -15,6 +15,22 @@ describe('Comportamiento transversal de la app', () => {
     expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: expect.any(String) } });
   });
 
+  test('F-03: un error no controlado responde 500 INTERNAL_ERROR sin la traza ni el mensaje interno', async () => {
+    const spy = jest.spyOn(pool, 'query').mockRejectedValueOnce(new Error('detalle interno de la BD'));
+
+    try {
+      const res = await request(app)
+        .post('/auth/login')
+        .send({ email: 'ana@example.com', password: 'secreta123' });
+
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual({ error: { code: 'INTERNAL_ERROR', message: expect.any(String) } });
+      expect(JSON.stringify(res.body)).not.toMatch(/\n\s+at |detalle interno/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test('un JSON mal formado responde 400 VALIDATION_ERROR sin stack trace', async () => {
     const res = await request(app)
       .post('/health')
