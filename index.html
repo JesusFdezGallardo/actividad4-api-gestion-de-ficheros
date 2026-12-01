@@ -112,7 +112,7 @@
   </header>
 
   <div class="card">
-    <h2>Conexión</h2>
+    <h2>Conexión <span id="envPill" class="pill hidden"></span></h2>
     <label for="apiBase">URL base de la API (staging, producción o local)</label>
     <input type="url" id="apiBase" placeholder="https://tu-api.up.railway.app">
     <div class="actions">
@@ -172,13 +172,29 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
+
+  // ?api=<url>&env=<etiqueta>: para un enlace fijo por entorno (p. ej. /staging/, /production/),
+  // que redirige aquí con estos parámetros. Si vienen en la URL, fijan la API y no se guardan
+  // en localStorage (para no "contaminar" la configuración manual habitual).
+  const params = new URLSearchParams(location.search);
+  const pinnedApi = params.get('api');
+  const pinnedEnv = params.get('env');
+
   const state = {
-    apiBase: localStorage.getItem('demo.apiBase') || '',
+    apiBase: pinnedApi || localStorage.getItem('demo.apiBase') || '',
     token: sessionStorage.getItem('demo.token') || '',
     email: sessionStorage.getItem('demo.email') || '',
   };
 
   $('apiBase').value = state.apiBase;
+  if (pinnedApi) {
+    $('apiBase').readOnly = true;
+    $('apiBase').title = 'Fijada por esta URL de entorno; quita ?api= de la dirección para cambiarla a mano.';
+    if (pinnedEnv) {
+      $('envPill').textContent = pinnedEnv;
+      $('envPill').classList.remove('hidden');
+    }
+  }
 
   function trimBase(url) {
     return url.trim().replace(/\/+$/, '');
@@ -236,6 +252,7 @@
 
   // --- Conexión -------------------------------------------------------------
   $('apiBase').addEventListener('change', () => {
+    if (pinnedApi) return; // fijada por la URL del entorno: se ignora cualquier edición manual
     state.apiBase = $('apiBase').value;
     localStorage.setItem('demo.apiBase', state.apiBase);
   });
