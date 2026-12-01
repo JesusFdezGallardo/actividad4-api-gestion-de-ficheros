@@ -4,6 +4,7 @@ const Sentry = require('@sentry/node');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
+const { helmetOptions } = require('./helmetOptions');
 const routes = require('./routes');
 const requestLogger = require('./middleware/requestLogger');
 const { metricsMiddleware } = require('./metrics');
@@ -29,7 +30,7 @@ app.use((req, res, next) => {
 // Métricas HTTP de todas las peticiones (también las rechazadas por middlewares posteriores).
 app.use(metricsMiddleware);
 
-app.use(helmet());
+app.use(helmet(helmetOptions(config.corsOrigin)));
 
 // Solo para un frontend de demo servido en otro origen; sin CORS_ORIGIN no se activa y la API
 // solo responde a peticiones del mismo origen (comportamiento por defecto del navegador).
