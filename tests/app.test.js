@@ -54,6 +54,12 @@ describe('Comportamiento transversal de la app', () => {
 
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
+
+  test('sin CORS_ORIGIN, Cross-Origin-Resource-Policy es same-origin (valor seguro por defecto)', async () => {
+    const res = await request(app).get('/health');
+
+    expect(res.headers['cross-origin-resource-policy']).toBe('same-origin');
+  });
 });
 
 // Monta la misma configuración de CORS que app.js (origin + exposedHeaders), pero en una app
